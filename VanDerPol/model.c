@@ -173,8 +173,12 @@ Status getPartialDerivative(ModelInstance *instance, ValueReference unknown, siz
         *partialDerivative = -2 * M(x0) * M(x1) * M(mu) - 1;
     } else if (unknown == vr_der_x1 && known == vr_x1) {
         *partialDerivative = M(mu) * (1 - M(x0) * M(x0));
-    } else if (unknown == vr_der_x1 && known == vr_mu && instance->state == InitializationMode) {
+    } else if (unknown == vr_der_x1 && known == vr_mu) {
         *partialDerivative = (1 - M(x0) * M(x0)) * M(x1);
+    } else if (unknown == vr_x0 && known == vr_x0) {
+        *partialDerivative = 1;
+    } else if (unknown == vr_x1 && known == vr_x1) {
+        *partialDerivative = 1;
     } else {
         *partialDerivative = 0;
     }

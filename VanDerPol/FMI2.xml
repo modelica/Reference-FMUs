@@ -68,7 +68,7 @@
     </Outputs>
     <Derivatives>
       <Unknown index="3" dependencies="4" dependenciesKind="constant"/>
-      <Unknown index="5" dependencies="2 4" dependenciesKind="dependent dependent"/>
+      <Unknown index="5" dependencies="2 4 6" dependenciesKind="dependent dependent dependent"/>
     </Derivatives>
     <InitialUnknowns>
       <Unknown index="3" dependencies="4" dependenciesKind="constant"/>
