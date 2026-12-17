@@ -106,3 +106,35 @@ def test_cs_reconfiguration(platform):
 0.9,0.9 1.9 2.9
 1,1 2 3
 '''
+
+
+@pytest.mark.parametrize('fmi_type', ['CoSimulation', 'ModelExchange'])
+@pytest.mark.parametrize('before_init', [True, False])
+def test_state_space_initial_state(platform, fmi_type, before_init):
+
+    if platform != fmpy.platform_tuple:
+        pytest.skip('Cannot load a non-native FMU')
+
+    directory = str(root / 'build' / f'fmi3-{platform}' / 'temp' / 'StateSpace')
+    md = fmpy.read_model_description(directory)
+    vr = {v.name: v.valueReference for v in md.modelVariables}
+    fmu = fmpy.instantiate_fmu(directory, md, fmi_type=fmi_type)
+
+    try:
+        x0 = [1.0, -2.0, 3.0]
+        fmu.setFloat64([vr['u']], [0.0] * 3)
+
+        if before_init:
+            fmu.setFloat64([vr['x0']], x0)
+        fmu.enterInitializationMode()
+        if not before_init:
+            fmu.setFloat64([vr['x0']], x0)
+        fmu.exitInitializationMode()
+
+        assert fmu.getFloat64([vr['y']], 3) == x0
+        assert fmu.getFloat64([vr['x']], 3) == x0
+
+        fmu.reset()
+        assert fmu.getFloat64([vr['x0']], 3) == [0.0] * 3
+    finally:
+        fmu.freeInstance()
