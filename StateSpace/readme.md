@@ -1,5 +1,7 @@
 # StateSpace
 
+The default `A` is the negative identity matrix.
+
 The StateSpace model implements the equation
 
 ```

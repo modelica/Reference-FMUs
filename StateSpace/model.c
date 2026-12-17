@@ -23,7 +23,7 @@ Status setStartValues(ModelInstance *instance) {
 
     for (int i = 0; i < N_MAX; i++) {
         for (int j = 0; j < N_MAX; j++) {
-            M(A)[i][j] = i == j ? 1 : 0;
+            M(A)[i][j] = i == j ? -1 : 0;
         }
         for (int j = 0; j < M_MAX; j++) {
             M(B)[i][j] = i == j ? 1 : 0;
