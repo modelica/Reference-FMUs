@@ -83,7 +83,7 @@ static fmi2Status map_status(Status status) {
         ASSERT_NOT_NULL(value);                     \
     }                                               \
     for (size_t i = 0; i < nvr; i++) {              \
-        CALL(get##T(c, vr[i], value, 1)); \
+        CALL(get##T(c, vr[i], &value[i], 1));       \
     }                                               \
     return fmi2OK;
 
@@ -341,7 +341,10 @@ fmi2Status fmi2SetFMUstate(fmi2Component c, fmi2FMUstate FMUstate) {
 }
 
 fmi2Status fmi2FreeFMUstate(fmi2Component c, fmi2FMUstate *FMUstate) {
-    return map_status(freeFMUState(c, FMUstate));
+    ASSERT_NOT_NULL(FMUstate);
+    CALL(freeFMUState(c, *FMUstate));
+    *FMUstate = NULL;
+    return fmi2OK;
 }
 
 fmi2Status fmi2SerializedFMUstateSize(fmi2Component c, fmi2FMUstate FMUstate, size_t *size) {

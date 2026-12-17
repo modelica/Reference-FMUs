@@ -626,18 +626,16 @@ fmi3Status fmi3SetFMUState(fmi3Instance instance, fmi3FMUState FMUState) {
 }
 
 fmi3Status fmi3FreeFMUState(fmi3Instance instance, fmi3FMUState *FMUState) {
-    UNUSED(instance);
-    UNUSED(FMUState);
-    NOT_IMPLEMENTED;
+    ASSERT_NOT_NULL(FMUState);
+    CALL(freeFMUState(instance, *FMUState));
+    *FMUState = NULL;
+    return fmi3OK;
 }
 
 fmi3Status fmi3SerializedFMUStateSize(fmi3Instance instance,
                                       fmi3FMUState FMUState,
                                       size_t *size) {
-    UNUSED(instance);
-    UNUSED(FMUState);
-    UNUSED(size);
-    NOT_IMPLEMENTED;
+    return map_status(serializedFMUStateSize(instance, FMUState, size));
 }
 
 fmi3Status fmi3SerializeFMUState(fmi3Instance instance,
@@ -943,6 +941,19 @@ fmi3Status fmi3UpdateDiscreteStates(
     fmi3Boolean *valuesOfContinuousStatesChanged,
     fmi3Boolean *nextEventTimeDefined,
     fmi3Float64 *nextEventTime) {
+    ASSERT_NOT_NULL(discreteStatesNeedUpdate);
+    ASSERT_NOT_NULL(terminateSimulation);
+    ASSERT_NOT_NULL(nominalsOfContinuousStatesChanged);
+    ASSERT_NOT_NULL(valuesOfContinuousStatesChanged);
+    ASSERT_NOT_NULL(nextEventTimeDefined);
+    ASSERT_NOT_NULL(nextEventTime);
+
+    *discreteStatesNeedUpdate = false;
+    *terminateSimulation = false;
+    *nominalsOfContinuousStatesChanged = false;
+    *valuesOfContinuousStatesChanged = false;
+    *nextEventTimeDefined = false;
+    *nextEventTime = 0.0;
 #ifdef EVENT_UPDATE
     return map_status(updateDiscreteStates(
         instance,
@@ -954,12 +965,6 @@ fmi3Status fmi3UpdateDiscreteStates(
         nextEventTime));
 #else
     UNUSED(instance);
-    UNUSED(discreteStatesNeedUpdate);
-    UNUSED(terminateSimulation);
-    UNUSED(nominalsOfContinuousStatesChanged);
-    UNUSED(valuesOfContinuousStatesChanged);
-    UNUSED(nextEventTimeDefined);
-    UNUSED(nextEventTime);
     return fmi3OK;
 #endif
 }
