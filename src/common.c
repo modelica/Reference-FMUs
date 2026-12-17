@@ -353,6 +353,7 @@ Status setupExperiment(
 
     // TODO: check values
     instance->startTime = startTime;
+    instance->time = startTime;
     instance->stopTimeDefined = stopTimeDefined;
     instance->stopTime = stopTime;
     instance->nextCommunicationPoint = startTime;
