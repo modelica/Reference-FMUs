@@ -941,6 +941,19 @@ fmi3Status fmi3UpdateDiscreteStates(
     fmi3Boolean *valuesOfContinuousStatesChanged,
     fmi3Boolean *nextEventTimeDefined,
     fmi3Float64 *nextEventTime) {
+    ASSERT_NOT_NULL(discreteStatesNeedUpdate);
+    ASSERT_NOT_NULL(terminateSimulation);
+    ASSERT_NOT_NULL(nominalsOfContinuousStatesChanged);
+    ASSERT_NOT_NULL(valuesOfContinuousStatesChanged);
+    ASSERT_NOT_NULL(nextEventTimeDefined);
+    ASSERT_NOT_NULL(nextEventTime);
+
+    *discreteStatesNeedUpdate = false;
+    *terminateSimulation = false;
+    *nominalsOfContinuousStatesChanged = false;
+    *valuesOfContinuousStatesChanged = false;
+    *nextEventTimeDefined = false;
+    *nextEventTime = 0.0;
 #ifdef EVENT_UPDATE
     return map_status(updateDiscreteStates(
         instance,
@@ -952,12 +965,6 @@ fmi3Status fmi3UpdateDiscreteStates(
         nextEventTime));
 #else
     UNUSED(instance);
-    UNUSED(discreteStatesNeedUpdate);
-    UNUSED(terminateSimulation);
-    UNUSED(nominalsOfContinuousStatesChanged);
-    UNUSED(valuesOfContinuousStatesChanged);
-    UNUSED(nextEventTimeDefined);
-    UNUSED(nextEventTime);
     return fmi3OK;
 #endif
 }

@@ -581,10 +581,12 @@ Status completedIntegratorStep(ModelInstance *instance,
                                bool noSetFMUStatePriorToCurrentPoint,
                                bool *enterEventMode,
                                bool *terminateSimulation) {
-    UNUSED(instance);
     UNUSED(noSetFMUStatePriorToCurrentPoint);
-    UNUSED(enterEventMode);
-    UNUSED(terminateSimulation);
+    ASSERT_NOT_NULL(instance);
+    ASSERT_NOT_NULL(enterEventMode);
+    ASSERT_NOT_NULL(terminateSimulation);
+    *enterEventMode = false;
+    *terminateSimulation = false;
     return OK;
 }
 
