@@ -39,7 +39,7 @@
         <UInt64 name="m" valueReference="1" description="Number of inputs" causality="structuralParameter" variability="tunable" start="3" min="0" max="5"/>
         <UInt64 name="n" valueReference="2" description="Number of states" causality="structuralParameter" variability="tunable" start="3" min="0" max="5"/>
         <UInt64 name="r" valueReference="3" description="Number of outputs" causality="structuralParameter" variability="tunable" start="3" min="0" max="5"/>
-        <Float64 name="A" valueReference="4" description="Matrix coefficient A" causality="parameter" variability="tunable" start="1 0 0 0 1 0 0 0 1">
+        <Float64 name="A" valueReference="4" description="Matrix coefficient A" causality="parameter" variability="tunable" start="-1 0 0 0 -1 0 0 0 -1">
             <Dimension valueReference="2"/>
             <Dimension valueReference="2"/>
         </Float64>

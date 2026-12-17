@@ -2,6 +2,18 @@
 #include "config.h"
 #include "model_impl.h"
 
+static void getMatrix(double values[], const double *matrix, size_t rows, size_t columns, size_t stride) {
+    for (size_t i = 0; i < rows; i++) {
+        memcpy(values + i * columns, matrix + i * stride, columns * sizeof(double));
+    }
+}
+
+static void setMatrix(double *matrix, const double values[], size_t rows, size_t columns, size_t stride) {
+    for (size_t i = 0; i < rows; i++) {
+        memcpy(matrix + i * stride, values + i * columns, columns * sizeof(double));
+    }
+}
+
 Status setStartValues(ModelInstance *instance) {
     ASSERT_NOT_NULL(instance);
 
@@ -9,32 +21,34 @@ Status setStartValues(ModelInstance *instance) {
     M(n) = 3;
     M(r) = 3;
 
-    // identity matrix
-    for (int i = 0; i < M_MAX; i++)
+    for (int i = 0; i < N_MAX; i++) {
         for (int j = 0; j < N_MAX; j++) {
-            M(A)
-            [i][j] = i == j ? 1 : 0;
-            M(B)
-            [i][j] = i == j ? 1 : 0;
-            M(C)
-            [i][j] = i == j ? 1 : 0;
-            M(D)
-            [i][j] = i == j ? 1 : 0;
+            M(A)[i][j] = i == j ? -1 : 0;
         }
+        for (int j = 0; j < M_MAX; j++) {
+            M(B)[i][j] = i == j ? 1 : 0;
+        }
+    }
+    for (int i = 0; i < R_MAX; i++) {
+        for (int j = 0; j < N_MAX; j++) {
+            M(C)[i][j] = i == j ? 1 : 0;
+        }
+        for (int j = 0; j < M_MAX; j++) {
+            M(D)[i][j] = i == j ? 1 : 0;
+        }
+    }
 
     for (int i = 0; i < M_MAX; i++) {
         M(u)
         [i] = i + 1;
     }
 
-    for (int i = 0; i < N_MAX; i++) {
+    for (int i = 0; i < R_MAX; i++) {
         M(y)
         [i] = 0;
     }
 
     for (int i = 0; i < N_MAX; i++) {
-        M(x)
-        [i] = M(x0)[i];
         M(x)
         [i] = 0;
     }
@@ -158,25 +172,25 @@ Status getFloat64(ModelInstance *instance, ValueReference vr, double values[], s
     case vr_A: {
         const size_t size = (size_t)(M(n) * M(n));
         ASSERT_SIZE_T(nValues, size);
-        memcpy(values, M(A), size * sizeof(double));
+        getMatrix(values, &M(A)[0][0], (size_t)M(n), (size_t)M(n), N_MAX);
         return OK;
     }
     case vr_B: {
         const size_t size = (size_t)(M(m) * M(n));
         ASSERT_SIZE_T(nValues, size);
-        memcpy(values, M(B), size * sizeof(double));
+        getMatrix(values, &M(B)[0][0], (size_t)M(n), (size_t)M(m), M_MAX);
         return OK;
     }
     case vr_C: {
         const size_t size = (size_t)(M(r) * M(n));
         ASSERT_SIZE_T(nValues, size);
-        memcpy(values, M(C), size * sizeof(double));
+        getMatrix(values, &M(C)[0][0], (size_t)M(r), (size_t)M(n), N_MAX);
         return OK;
     }
     case vr_D: {
         const size_t size = (size_t)(M(r) * M(m));
         ASSERT_SIZE_T(nValues, size);
-        memcpy(values, M(D), size * sizeof(double));
+        getMatrix(values, &M(D)[0][0], (size_t)M(r), (size_t)M(m), M_MAX);
         return OK;
     }
     case vr_x0: {
@@ -223,31 +237,34 @@ Status setFloat64(ModelInstance *instance, ValueReference vr, const double value
     case vr_A: {
         const size_t size = (size_t)(M(n) * M(n));
         ASSERT_SIZE_T(nValues, size);
-        memcpy(M(A), values, size * sizeof(double));
+        setMatrix(&M(A)[0][0], values, (size_t)M(n), (size_t)M(n), N_MAX);
         break;
     }
     case vr_B: {
         const size_t size = (size_t)(M(m) * M(n));
         ASSERT_SIZE_T(nValues, size);
-        memcpy(M(B), values, size * sizeof(double));
+        setMatrix(&M(B)[0][0], values, (size_t)M(n), (size_t)M(m), M_MAX);
         break;
     }
     case vr_C: {
         const size_t size = (size_t)(M(r) * M(n));
         ASSERT_SIZE_T(nValues, size);
-        memcpy(M(C), values, size * sizeof(double));
+        setMatrix(&M(C)[0][0], values, (size_t)M(r), (size_t)M(n), N_MAX);
         break;
     }
     case vr_D: {
         const size_t size = (size_t)(M(r) * M(m));
         ASSERT_SIZE_T(nValues, size);
-        memcpy(M(D), values, size * sizeof(double));
+        setMatrix(&M(D)[0][0], values, (size_t)M(r), (size_t)M(m), M_MAX);
         break;
     }
     case vr_x0: {
         const size_t size = (size_t)(M(n));
         ASSERT_SIZE_T(nValues, size);
         memcpy(M(x0), values, size * sizeof(double));
+        if (instance->state == Instantiated || instance->state == InitializationMode) {
+            memcpy(M(x), values, size * sizeof(double));
+        }
         break;
     }
     case vr_u: {
@@ -443,32 +460,32 @@ Status getPartialDerivative(ModelInstance *instance, ValueReference unknown, siz
         }
     } else if (unknown == vr_der_x && known == vr_A) {
         if (unknownIndex < n && knownIndex < n * n) {
-            const size_t row = knownIndex % n;
-            const size_t col = knownIndex / n;
+            const size_t row = knownIndex / n;
+            const size_t col = knownIndex % n;
             if (row < n && col < n && unknownIndex == row) {
                 *partialDerivative = M(x)[col];
             }
         }
     } else if (unknown == vr_der_x && known == vr_B) {
         if (unknownIndex < n && knownIndex < n * m) {
-            const size_t row = knownIndex % n;
-            const size_t col = knownIndex / n;
+            const size_t row = knownIndex / m;
+            const size_t col = knownIndex % m;
             if (row < n && col < m && unknownIndex == row) {
                 *partialDerivative = M(u)[col];
             }
         }
     } else if (unknown == vr_y && known == vr_C) {
         if (unknownIndex < r && knownIndex < r * n) {
-            const size_t row = knownIndex % r;
-            const size_t col = knownIndex / r;
+            const size_t row = knownIndex / n;
+            const size_t col = knownIndex % n;
             if (row < r && col < n && unknownIndex == row) {
                 *partialDerivative = M(x)[col];
             }
         }
     } else if (unknown == vr_y && known == vr_D) {
         if (unknownIndex < r && knownIndex < r * m) {
-            const size_t row = knownIndex % r;
-            const size_t col = knownIndex / r;
+            const size_t row = knownIndex / m;
+            const size_t col = knownIndex % m;
             if (row < r && col < m && unknownIndex == row) {
                 *partialDerivative = M(u)[col];
             }
