@@ -83,7 +83,7 @@ static fmi2Status map_status(Status status) {
         ASSERT_NOT_NULL(value);                     \
     }                                               \
     for (size_t i = 0; i < nvr; i++) {              \
-        CALL(get##T(c, vr[i], value, 1)); \
+        CALL(get##T(c, vr[i], &value[i], 1));       \
     }                                               \
     return fmi2OK;
 
