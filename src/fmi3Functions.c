@@ -626,18 +626,16 @@ fmi3Status fmi3SetFMUState(fmi3Instance instance, fmi3FMUState FMUState) {
 }
 
 fmi3Status fmi3FreeFMUState(fmi3Instance instance, fmi3FMUState *FMUState) {
-    UNUSED(instance);
-    UNUSED(FMUState);
-    NOT_IMPLEMENTED;
+    ASSERT_NOT_NULL(FMUState);
+    CALL(freeFMUState(instance, *FMUState));
+    *FMUState = NULL;
+    return fmi3OK;
 }
 
 fmi3Status fmi3SerializedFMUStateSize(fmi3Instance instance,
                                       fmi3FMUState FMUState,
                                       size_t *size) {
-    UNUSED(instance);
-    UNUSED(FMUState);
-    UNUSED(size);
-    NOT_IMPLEMENTED;
+    return map_status(serializedFMUStateSize(instance, FMUState, size));
 }
 
 fmi3Status fmi3SerializeFMUState(fmi3Instance instance,

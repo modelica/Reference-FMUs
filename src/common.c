@@ -1012,6 +1012,7 @@ Status setFMUState(ModelInstance *instance, void *FMUState) {
     ModelInstance *s = (ModelInstance *)FMUState;
 
     instance->startTime = s->startTime;
+    instance->stopTimeDefined = s->stopTimeDefined;
     instance->stopTime = s->stopTime;
     instance->time = s->time;
     instance->state = s->state;
@@ -1025,6 +1026,8 @@ Status setFMUState(ModelInstance *instance, void *FMUState) {
 
     instance->earlyReturnAllowed = s->earlyReturnAllowed;
     instance->eventModeUsed = s->eventModeUsed;
+    instance->nextEventTimeDefined = s->nextEventTimeDefined;
+    instance->nextEventTime = s->nextEventTime;
     instance->nextCommunicationPoint = s->nextCommunicationPoint;
 
 #if N_EVENT_INDICATORS > 0
@@ -1053,8 +1056,9 @@ Status freeFMUState(ModelInstance *instance, void *FMUState) {
 }
 
 Status serializedFMUStateSize(ModelInstance *instance, void *FMUState, size_t *size) {
-    UNUSED(instance);
-    UNUSED(FMUState);
+    ASSERT_NOT_NULL(instance);
+    ASSERT_NOT_NULL(FMUState);
+    ASSERT_NOT_NULL(size);
     *size = sizeof(ModelInstance);
     return OK;
 }
