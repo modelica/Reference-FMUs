@@ -33,8 +33,8 @@ Status setStartValues(ModelInstance *instance) {
     }
 
     for (int i = 0; i < N_MAX; i++) {
-        M(x)
-        [i] = M(x0)[i];
+        M(x0)
+        [i] = 0;
         M(x)
         [i] = 0;
     }
@@ -248,6 +248,9 @@ Status setFloat64(ModelInstance *instance, ValueReference vr, const double value
         const size_t size = (size_t)(M(n));
         ASSERT_SIZE_T(nValues, size);
         memcpy(M(x0), values, size * sizeof(double));
+        if (instance->state == Instantiated || instance->state == InitializationMode) {
+            memcpy(M(x), values, size * sizeof(double));
+        }
         break;
     }
     case vr_u: {
