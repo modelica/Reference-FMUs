@@ -1,6 +1,8 @@
 import os
 import subprocess
 from pathlib import Path
+from xml.etree import ElementTree
+from zipfile import ZipFile
 
 import pytest
 
@@ -74,6 +76,21 @@ def test_fmi3(arch, platform):
             run_example(build_dir / 'temp' / f'{model}_{interface_type}')
 
     assert not validate_fmu(build_dir / 'install' / 'Clocks.fmu')
+
+
+@pytest.mark.parametrize('model', [
+    'BouncingBall', 'Clocks', 'Dahlquist', 'Feedthrough', 'Resource',
+    'Roberts', 'Stair', 'StateSpace', 'VanDerPol',
+])
+def test_fmi3_source_build_configurations(platform, model):
+    fmu = root / 'build' / f'fmi3-{platform}' / 'install' / f'{model}.fmu'
+    with ZipFile(fmu) as archive:
+        description = ElementTree.fromstring(archive.read('modelDescription.xml'))
+        build = ElementTree.fromstring(archive.read('sources/buildDescription.xml'))
+
+    interfaces = {node.attrib['modelIdentifier'] for node in description if 'modelIdentifier' in node.attrib}
+    configurations = {node.attrib['modelIdentifier'] for node in build.findall('BuildConfiguration')}
+    assert interfaces <= configurations, f'{model}: no source build configuration for {interfaces - configurations}'
 
 
 def test_cs_early_return(platform):
