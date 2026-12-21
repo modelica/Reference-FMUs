@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 
 import fmpy
-from fmpy import simulate_fmu
+from fmpy import extract, read_model_description, simulate_fmu
+from fmpy.fmi3 import FMU3Slave
 from fmpy.validation import validate_fmu
 
 
@@ -106,3 +107,28 @@ def test_cs_reconfiguration(platform):
 0.9,0.9 1.9 2.9
 1,1 2 3
 '''
+
+
+@pytest.mark.parametrize('start, steps, step_size', [(0, 100, 1.0), (1000, 1, 1.0), (-0.009, 1, 0.009)])
+def test_state_space_stops_at_communication_point(platform, tmp_path, start, steps, step_size):
+    if platform != fmpy.platform_tuple:
+        pytest.skip("StateSpace requires a native FMU binary")
+
+    fmu_filename = root / 'build' / f'fmi3-{platform}' / 'install' / 'StateSpace.fmu'
+    md = read_model_description(fmu_filename)
+    extract(fmu_filename, tmp_path)
+    fmu = FMU3Slave(guid=md.guid, unzipDirectory=str(tmp_path),
+                   modelIdentifier=md.coSimulation.modelIdentifier, instanceName='StateSpace')
+    fmu.instantiate()
+    try:
+        fmu.enterInitializationMode(startTime=start, stopTime=start + steps * step_size)
+        fmu.exitInitializationMode()
+        for i in range(steps):
+            point = start + i * step_size
+            _, terminate, early, actual = fmu.doStep(point, step_size)
+            assert not terminate
+            assert not early
+            assert actual == pytest.approx(point + step_size, rel=0, abs=1e-10)
+        fmu.terminate()
+    finally:
+        fmu.freeInstance()

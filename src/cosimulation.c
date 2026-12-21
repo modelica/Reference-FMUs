@@ -1,3 +1,5 @@
+#include <float.h>
+#include <math.h>
 #include <string.h>
 #include "config.h"
 #include "cosimulation.h"
@@ -119,9 +121,14 @@ Status doStep(
 
     while (true) {
 
-        const double nextSolverStepTime = instance->time + FIXED_SOLVER_STEP;
+        const double nextSolverStepTime =
+            instance->startTime + (instance->nSteps + 1) * FIXED_SOLVER_STEP;
 
-        nextCommunicationPointReached = nextSolverStepTime > nextCommunicationPoint && !isClose(nextSolverStepTime, nextCommunicationPoint);
+        // Allow roundoff at a communication point, but never a full extra step.
+        const double roundoff = DBL_EPSILON * fabs(instance->startTime)
+                              + DBL_EPSILON * fabs(nextCommunicationPoint);
+        const double overshoot = nextSolverStepTime - nextCommunicationPoint;
+        nextCommunicationPointReached = overshoot > roundoff || overshoot > 0.5 * FIXED_SOLVER_STEP;
 
         if (nextCommunicationPointReached || (*eventHandlingNeeded && instance->earlyReturnAllowed)) {
             break;
