@@ -606,6 +606,11 @@ Status enterStepMode(ModelInstance *instance) {
         return Discard;
     }
 
+#if N_EVENT_INDICATORS > 0
+    // Start the next sign-change check from the post-event state.
+    CALL(getEventIndicators(instance, instance->prez, instance->nz));
+#endif
+
     instance->state = StepMode;
 
     return OK;
