@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 
 import fmpy
-from fmpy import simulate_fmu
+from fmpy import extract, read_model_description, simulate_fmu
+from fmpy.fmi3 import FMU3Slave
 from fmpy.validation import validate_fmu
 
 
@@ -82,6 +83,34 @@ def test_cs_early_return(platform):
 
 def test_cs_event_mode(platform):
     run_example(root / 'build' / f'fmi3-{platform}' / 'temp' / 'cs_event_mode')
+
+
+def test_state_space_fixed_internal_step_size(platform, tmp_path):
+    if platform != fmpy.platform_tuple:
+        pytest.skip("StateSpace requires a native FMU binary")
+
+    fmu_filename = root / 'build' / f'fmi3-{platform}' / 'install' / 'StateSpace.fmu'
+    md = read_model_description(fmu_filename)
+    extract(fmu_filename, tmp_path)
+
+    step_times = []
+
+    def intermediate_update(_environment, time, *_args):
+        step_times.append(time)
+
+    fmu = FMU3Slave(guid=md.guid, unzipDirectory=str(tmp_path),
+                   modelIdentifier=md.coSimulation.modelIdentifier, instanceName='StateSpace')
+    fmu.instantiate(intermediateUpdate=intermediate_update)
+    try:
+        fmu.enterInitializationMode(startTime=0)
+        fmu.exitInitializationMode()
+        fmu.doStep(currentCommunicationPoint=0, communicationStepSize=0.01)
+        fmu.terminate()
+    finally:
+        fmu.freeInstance()
+
+    assert len(step_times) >= 2
+    assert float(md.coSimulation.fixedInternalStepSize) == pytest.approx(step_times[1] - step_times[0])
 
 
 def test_cs_reconfiguration(platform):
