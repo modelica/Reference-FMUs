@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 
 import fmpy
-from fmpy import simulate_fmu
+from fmpy import extract, read_model_description, simulate_fmu
+from fmpy.fmi3 import FMU3Slave
 from fmpy.validation import validate_fmu
 
 
@@ -82,6 +83,47 @@ def test_cs_early_return(platform):
 
 def test_cs_event_mode(platform):
     run_example(root / 'build' / f'fmi3-{platform}' / 'temp' / 'cs_event_mode')
+
+
+def test_cs_event_mode_reports_one_bounce(platform, tmp_path):
+    if platform != fmpy.platform_tuple:
+        pytest.skip("BouncingBall requires a native FMU binary")
+
+    fmu_filename = root / 'build' / f'fmi3-{platform}' / 'install' / 'BouncingBall.fmu'
+    md = read_model_description(fmu_filename)
+    extract(fmu_filename, tmp_path)
+    fmu = FMU3Slave(guid=md.guid, unzipDirectory=str(tmp_path),
+                   modelIdentifier=md.coSimulation.modelIdentifier, instanceName='BouncingBall')
+    fmu.instantiate(eventModeUsed=True, earlyReturnAllowed=True)
+
+    def finish_event():
+        while True:
+            update_needed, terminate, *_ = fmu.updateDiscreteStates()
+            assert not terminate
+            if not update_needed:
+                break
+        fmu.enterStepMode()
+
+    event_times = []
+    try:
+        fmu.enterInitializationMode(startTime=0)
+        fmu.exitInitializationMode()
+        finish_event()
+
+        for i in range(500):
+            event, terminate, _, time = fmu.doStep(
+                currentCommunicationPoint=i * 0.001, communicationStepSize=0.001)
+            assert not terminate
+            if event:
+                event_times.append(time)
+                fmu.enterEventMode()
+                finish_event()
+
+        fmu.terminate()
+    finally:
+        fmu.freeInstance()
+
+    assert event_times == pytest.approx([0.453])
 
 
 def test_cs_reconfiguration(platform):
