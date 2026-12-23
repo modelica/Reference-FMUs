@@ -23,7 +23,7 @@
     providesIntermediateUpdate="true"
     mightReturnEarlyFromDoStep="true"
     canReturnEarlyAfterIntermediateUpdate="true"
-    fixedInternalStepSize="1e-3"
+    fixedInternalStepSize="1e-6"
     hasEventMode="true"/>
 
   <LogCategories>
